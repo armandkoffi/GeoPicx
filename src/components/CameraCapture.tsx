@@ -64,17 +64,22 @@ export function CameraCapture({ projectId, mode }: { projectId: string; mode: "p
     setCamera("starting");
     (async () => {
       try {
-        const size = isVideo ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 3840 }, height: { ideal: 2160 } };
+        // Un nouvel essai demande moins de détail : certains appareils ouvrent la
+        // caméra en 4K sans jamais fournir d'image.
+        const [width, height] = isVideo ? [1280, 720] : attempt > 0 ? [1920, 1080] : [3840, 2160];
+        const size = { width: { ideal: width }, height: { ideal: height } };
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, ...size }, audio: isVideo });
         if (cancelled) return stream.getTracks().forEach((t) => t.stop());
         streamRef.current = stream;
-        if (videoRef.current) videoRef.current.srcObject = stream;
         // Avant la première image, le navigateur annonce une vidéo de 2 × 2 pixels :
-        // le déclencheur attend une vraie image, et on abandonne au bout de 15 s.
+        // le déclencheur attend une vraie image, et on abandonne au bout de 6 s.
         const since = Date.now();
         waiting = setInterval(() => {
-          const ready = (videoRef.current?.videoWidth ?? 0) > 16;
-          if (!ready && Date.now() - since < 15_000) return;
+          // Après un nouvel essai, la zone vidéo peut s'afficher après l'arrivée du flux.
+          const video = videoRef.current;
+          if (video && video.srcObject !== stream) video.srcObject = stream;
+          const ready = (video?.videoWidth ?? 0) > 16;
+          if (!ready && Date.now() - since < 6_000) return;
           clearInterval(waiting);
           setCamera(ready ? "live" : "unavailable");
         }, 100);
