@@ -73,6 +73,7 @@ describe("index", () => {
   it("refuse un fichier étranger ou trop récent", () => {
     expect(() => parseIndex("pas du json")).toThrow(/illisible/);
     expect(() => parseIndex('{"app":"autre"}')).toThrow(/pas un index/);
-    expect(() => parseIndex('{"app":"lakymaps","version":99,"projects":[],"media":[]}')).toThrow(/plus récente/);
+    expect(parseIndex('{"app":"lakymaps","version":1,"projects":[],"media":[]}').app).toBe("geopicx");
+    expect(() => parseIndex('{"app":"geopicx","version":99,"projects":[],"media":[]}')).toThrow(/plus récente/);
   });
 });

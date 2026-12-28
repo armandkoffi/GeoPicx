@@ -57,7 +57,7 @@ export async function embedExif(
     const p = (n: number) => String(n).padStart(2, "0");
     const date = `${d.getFullYear()}:${p(d.getMonth() + 1)}:${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
     const exif = piexif.dump({
-      "0th": { [piexif.ImageIFD.Software]: "LakyMaps" },
+      "0th": { [piexif.ImageIFD.Software]: "GeoPicx" },
       Exif: { [piexif.ExifIFD.DateTimeOriginal]: date },
       GPS: gps,
     } as Parameters<typeof piexif.dump>[0]);

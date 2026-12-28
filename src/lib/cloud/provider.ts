@@ -37,7 +37,9 @@ export interface CloudProvider {
   remove(ref: string): Promise<void>;
 }
 
-export const INDEX_NAME = "lakymaps-index.json";
+export const INDEX_NAME = "geopicx-index.json";
+/** Nom utilisé quand l'application s'appelait LakyMaps. */
+export const OLD_INDEX_NAME = "lakymaps-index.json";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

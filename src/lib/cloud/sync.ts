@@ -19,6 +19,8 @@ export type SyncState = {
   status: "idle" | "syncing" | "reauth" | "offline" | "error";
   progress: { done: number; total: number } | null;
   pending: number;
+  /** Une modification locale attend la prochaine synchronisation. */
+  unsent: boolean;
   lastSync: string | null;
   error: string | null;
 };
@@ -32,6 +34,7 @@ let state: SyncState = {
   status: "idle",
   progress: null,
   pending: 0,
+  unsent: false,
   lastSync: localStorage.getItem(LAST_SYNC_KEY),
   error: null,
 };
@@ -53,7 +56,7 @@ const accountKey = (c: Connection) => `${c.provider}:${c.account.id}`;
 function setConnection(connection: Connection) {
   localStorage.setItem(CONNECTION_KEY, JSON.stringify(connection));
   setState({ connection, status: "idle", error: null });
-  window.dispatchEvent(new Event("lakymaps:cloud-pret"));
+  window.dispatchEvent(new Event("geopicx:cloud-pret"));
   void syncNow({ manual: true });
 }
 
@@ -75,7 +78,7 @@ export async function disconnectCloud() {
   await provider()?.disconnect();
   localStorage.removeItem(CONNECTION_KEY);
   localStorage.removeItem(LAST_SYNC_KEY);
-  setState({ connection: null, status: "idle", error: null, lastSync: null, pending: 0 });
+  setState({ connection: null, status: "idle", error: null, lastSync: null, pending: 0, unsent: false });
 }
 
 /* ------------------------------------------------------ Fichiers à envoyer */
@@ -271,7 +274,7 @@ async function runSync(manual: boolean) {
     if (connection) setState({ status: "offline" });
     return;
   }
-  await processPendingAddresses();
+  const addresses = processPendingAddresses();
   if (!connection || !p) return;
   if (!manual && getSettings().wifiOnly && onMobileData()) return;
   if (!p.hasAccess()) {
@@ -281,10 +284,13 @@ async function runSync(manual: boolean) {
   const account = accountKey(connection);
 
   // Un seul onglet synchronise à la fois.
-  await navigator.locks.request("lakymaps-synchro", { ifAvailable: true }, async (lock) => {
+  await navigator.locks.request("geopicx-synchro", { ifAvailable: true }, async (lock) => {
     if (!lock) return;
-    setState({ status: "syncing", error: null, progress: null });
+    setState({ status: "syncing", error: null, progress: null, unsent: false });
     try {
+      // Laisse une chance aux adresses d'arriver, pour n'envoyer chaque photo
+      // qu'une fois. Un service d'adresses lent ne doit pas bloquer l'envoi.
+      await Promise.race([addresses, new Promise((r) => setTimeout(r, 3000))]);
       await exchangeIndex(p, account);
       const records = [...(await db.projects.toArray()), ...(await db.media.toArray())].filter(
         (r) => kindsToUpload(r, account).length > 0,
@@ -308,7 +314,7 @@ async function runSync(manual: boolean) {
       const lastSync = nowIso();
       localStorage.setItem(LAST_SYNC_KEY, lastSync);
       setState({ status: "idle", lastSync, progress: null });
-      window.dispatchEvent(new Event("lakymaps:cloud-pret"));
+      window.dispatchEvent(new Event("geopicx:cloud-pret"));
     } catch (err) {
       console.warn("Synchronisation interrompue :", err);
       if (err instanceof AuthError) setState({ status: "reauth", progress: null });
@@ -328,7 +334,10 @@ export function requestSync(delay = 2500) {
 /* ------------------------------------------------------------- Démarrage */
 
 export async function startSync(): Promise<{ connected?: string; error?: string }> {
-  setChangeListener(() => requestSync());
+  setChangeListener(() => {
+    if (state.connection && !state.unsent) setState({ unsent: true });
+    requestSync();
+  });
   setBlobDownloader(async (owner, kind) => {
     const p = provider();
     const file = owner.remote?.files[kind];

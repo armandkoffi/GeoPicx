@@ -28,7 +28,7 @@ export default function SettingsPage() {
       <Section title="Sauvegarde"><BackupSection /></Section>
       <Section title="À propos">
         <p className="text-[15px] leading-relaxed">
-          LakyMaps est une application gratuite, sans serveur ni publicité. Vos photos ne passent que par votre appareil et le cloud que vous choisissez.
+          GeoPicx est une application gratuite, sans serveur ni publicité. Vos photos ne passent que par votre appareil et le cloud que vous choisissez.
           Pour trouver une adresse ou afficher la carte, seuls le lieu et le texte recherché sont envoyés à Photon (OpenStreetMap), à l'IGN et à Esri.
         </p>
       </Section>
@@ -51,7 +51,7 @@ function CloudSection() {
     return (
       <>
         <p className="mb-4 text-[15px]">
-          Connectez votre propre cloud pour sauvegarder vos photos et les retrouver sur tous vos appareils. LakyMaps ne voit que le dossier qu'il y crée.
+          Connectez votre propre cloud pour sauvegarder vos photos et les retrouver sur tous vos appareils. GeoPicx ne voit que le dossier qu'il y crée.
         </p>
         <CloudConnect />
       </>
@@ -161,10 +161,10 @@ function DeviceSection() {
 
   return (
     <>
-      <p className="text-[15px]">{used === null ? "Espace utilisé inconnu." : `LakyMaps utilise ${formatBytes(used)} sur cet appareil.`}</p>
+      <p className="text-[15px]">{used === null ? "Espace utilisé inconnu." : `GeoPicx utilise ${formatBytes(used)} sur cet appareil.`}</p>
       {!persistent && (
         <p className="mt-2 text-sm text-muted">
-          Le navigateur peut effacer ces données s'il manque de place. Installez LakyMaps sur l'écran d'accueil ou connectez un cloud pour les protéger.
+          Le navigateur peut effacer ces données s'il manque de place. Installez GeoPicx sur l'écran d'accueil ou connectez un cloud pour les protéger.
         </p>
       )}
       {sync.connection && <button className="btn btn-ghost mt-4" onClick={free} disabled={busy}>{busy ? <Spinner className="size-4" /> : <HardDrive className="size-4" />}Libérer de l'espace</button>}
@@ -197,7 +197,7 @@ function BackupSection() {
           onClick={() =>
             run(async () => {
               const { blob, missing } = await exportBackup((d, t) => setProgress(`${d} sur ${t}`));
-              downloadBlob(blob, `LakyMaps sauvegarde ${new Date().toISOString().slice(0, 10)}.zip`);
+              downloadBlob(blob, `GeoPicx sauvegarde ${new Date().toISOString().slice(0, 10)}.zip`);
               return missing > 0 ? `Sauvegarde créée, sans ${plural(missing, "fichier resté", "fichiers restés")} dans le cloud.` : "Sauvegarde créée.";
             })
           }

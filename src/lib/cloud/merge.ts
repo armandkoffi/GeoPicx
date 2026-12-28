@@ -1,6 +1,6 @@
 import type { Media, Project, RemoteFile, RemoteFiles } from "../types";
 
-export type CloudIndex = { app: "lakymaps"; version: 1; projects: Project[]; media: Media[] };
+export type CloudIndex = { app: "geopicx"; version: 1; projects: Project[]; media: Media[] };
 export const INDEX_VERSION = 1;
 
 type AnyRecord = Project | Media;
@@ -53,24 +53,25 @@ export function mergeRecord<T extends AnyRecord>(local: T, remote: T, account: s
 }
 
 export function emptyIndex(): CloudIndex {
-  return { app: "lakymaps", version: INDEX_VERSION, projects: [], media: [] };
+  return { app: "geopicx", version: INDEX_VERSION, projects: [], media: [] };
 }
 
 export function parseIndex(text: string): CloudIndex {
-  let data: CloudIndex;
+  let data: Omit<CloudIndex, "app"> & { app: string };
   try {
-    data = JSON.parse(text) as CloudIndex;
+    data = JSON.parse(text) as typeof data;
   } catch {
-    throw new Error("L'index LakyMaps est illisible.");
+    throw new Error("L'index GeoPicx est illisible.");
   }
-  if (data?.app !== "lakymaps" || !Array.isArray(data.projects) || !Array.isArray(data.media)) {
-    throw new Error("Ce fichier n'est pas un index LakyMaps valide.");
+  // « lakymaps » : fichiers créés avant que l'application s'appelle GeoPicx.
+  if (!["geopicx", "lakymaps"].includes(data?.app) || !Array.isArray(data.projects) || !Array.isArray(data.media)) {
+    throw new Error("Ce fichier n'est pas un index GeoPicx valide.");
   }
   if (data.version > INDEX_VERSION) {
-    throw new Error("Ces données viennent d'une version plus récente de LakyMaps : rechargez la page.");
+    throw new Error("Ces données viennent d'une version plus récente de GeoPicx : rechargez la page.");
   }
   const valid = (r: AnyRecord) => typeof r?.id === "string" && typeof r.updatedAt === "string";
-  return { ...data, projects: data.projects.filter(valid), media: data.media.filter(valid) };
+  return { ...data, app: "geopicx", projects: data.projects.filter(valid), media: data.media.filter(valid) };
 }
 
 /** Projets à rétablir : supprimés sur un appareil alors qu'un autre y avait

@@ -40,9 +40,9 @@ export function CloudStatus() {
     text = "Erreur de synchro";
     tone = "text-danger hover:bg-danger/10";
     title = `${sync.error} Appuyez pour réessayer`;
-  } else if (sync.pending > 0) {
+  } else if (sync.pending > 0 || sync.unsent) {
     icon = <CloudUpload className="size-4" />;
-    text = `${sync.pending} à envoyer`;
+    text = sync.pending > 0 ? `${sync.pending} à envoyer` : "À envoyer";
     title = `Envoyer vers ${label}`;
   }
 

@@ -3,7 +3,7 @@ import { getBlob, putBlob, type BlobKind } from "./blobs";
 import { canonical, emptyIndex, parseIndex } from "./cloud/merge";
 import { mergeIntoLocal, requestSync } from "./cloud/sync";
 import { db, nextUpdatedAt } from "./db";
-import { INDEX_NAME } from "./cloud/provider";
+import { INDEX_NAME, OLD_INDEX_NAME } from "./cloud/provider";
 import { updateMedia } from "./media";
 import type { Media, Project } from "./types";
 
@@ -90,7 +90,7 @@ export async function importBackup(file: File, onProgress: Progress): Promise<{ 
       }
       chunks.push(chunk as Uint8Array<ArrayBuffer>);
       if (!final) return;
-      if (entry.name === INDEX_NAME) {
+      if (entry.name === INDEX_NAME || entry.name === OLD_INDEX_NAME) {
         try {
           const saved = parseIndex(new TextDecoder().decode(concat(chunks)));
           index = { ...saved, projects: saved.projects.map(revive), media: saved.media.map(revive) };
@@ -117,7 +117,7 @@ export async function importBackup(file: File, onProgress: Progress): Promise<{ 
     onProgress(read, file.size);
     if (done) break;
   }
-  if (!hasIndex) throw new Error("Ce fichier n'est pas une sauvegarde LakyMaps.");
+  if (!hasIndex) throw new Error("Ce fichier n'est pas une sauvegarde GeoPicx.");
 
   await mergeIntoLocal(index, null);
   // Sauvegarde issue de l'ancienne version : vignettes et bandeaux à créer.

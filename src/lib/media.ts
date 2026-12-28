@@ -179,8 +179,12 @@ async function saveWithFiles(media: Media, files: { kind: "original" | "stamped"
   for (const { kind } of files) media.revs = { ...media.revs, [kind]: newId() };
   try {
     await db.transaction("rw", db.media, db.blobs, async () => {
+      // La préparation des images prend du temps : la synchronisation a pu, entre
+      // la lecture et l'écriture, envoyer des fichiers ou supprimer l'élément.
+      const latest = await db.media.get(media.id);
+      if (latest?.deleted) return;
       for (const { kind, blob } of files) await putBlob(media.id, kind, media.revs[kind] as string, blob);
-      await db.media.put(media);
+      await db.media.put(latest ? { ...media, remote: latest.remote } : media);
     });
   } catch (err) {
     if ((err as Error).name === "QuotaExceededError" || String(err).includes("Quota")) {

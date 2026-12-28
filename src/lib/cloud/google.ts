@@ -1,17 +1,18 @@
 import { googleClientId } from "../settings";
 import {
-  AuthError, ConflictError, INDEX_NAME, NotFoundError, fetchRetry, readStored,
+  AuthError, ConflictError, INDEX_NAME, NotFoundError, OLD_INDEX_NAME, fetchRetry, readStored,
   type CloudAccount, type CloudProvider, type CloudUsage, type UploadRequest,
 } from "./provider";
 
-/** Accès limité aux seuls fichiers créés par LakyMaps : l'application ne peut
+/** Accès limité aux seuls fichiers créés par GeoPicx : l'application ne peut
  * pas voir le reste du Drive. */
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const TOKEN_KEY = "lakymaps:google";
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 const FOLDER_MIME = "application/vnd.google-apps.folder";
-const ROOT_NAME = "LakyMaps";
+const ROOT_NAME = "GeoPicx";
+const OLD_ROOT_NAME = "LakyMaps";
 
 type Token = { value: string; expiresAt: number };
 type TokenResponse = { access_token?: string; expires_in?: number; scope?: string; error?: string; error_description?: string };
@@ -109,29 +110,44 @@ async function find(query: string): Promise<DriveFile | null> {
 
 const folders = new Map<string, Promise<string>>();
 
-function ensureFolder(parent: string | null, name: string): Promise<string> {
-  const key = `${parent ?? ""}/${name}`;
+/** Un dossier demandé par plusieurs envois n'est cherché ou créé qu'une fois. */
+function once(key: string, task: () => Promise<string>): Promise<string> {
   let pending = folders.get(key);
   if (!pending) {
-    pending = (async () => {
-      const parentId = parent ?? (name === ROOT_NAME ? "root" : await rootFolder());
-      const existing = await find(`name=${quote(name)} and mimeType='${FOLDER_MIME}' and ${quote(parentId)} in parents`);
-      if (existing) return existing.id;
-      const created = await json<DriveFile>(`${API}/files?fields=id`, jsonBody("POST", { name, mimeType: FOLDER_MIME, parents: [parentId] }));
-      return created.id;
-    })();
+    pending = task();
     pending.catch(() => folders.delete(key));
     folders.set(key, pending);
   }
   return pending;
 }
-const rootFolder = () => ensureFolder(null, ROOT_NAME);
+
+const findFolder = (parentId: string, name: string) =>
+  find(`name=${quote(name)} and mimeType='${FOLDER_MIME}' and ${quote(parentId)} in parents`);
+const createFolder = async (parentId: string, name: string) =>
+  (await json<DriveFile>(`${API}/files?fields=id`, jsonBody("POST", { name, mimeType: FOLDER_MIME, parents: [parentId] }))).id;
+const setName = (id: string, name: string) => call(`${API}/files/${id}?fields=id`, jsonBody("PATCH", { name }));
+
+const rootFolder = () =>
+  once("racine", async () => {
+    const existing = await findFolder("root", ROOT_NAME);
+    if (existing) return existing.id;
+    const old = await findFolder("root", OLD_ROOT_NAME);
+    if (!old) return createFolder("root", ROOT_NAME);
+    await setName(old.id, ROOT_NAME);
+    return old.id;
+  });
+
+const ensureFolder = (parent: string | null, name: string) =>
+  once(`${parent ?? ""}/${name}`, async () => {
+    const parentId = parent ?? (await rootFolder());
+    return (await findFolder(parentId, name))?.id ?? createFolder(parentId, name);
+  });
 
 async function send(blob: Blob, mime: string, metadata: Record<string, unknown>, fileId: string | null): Promise<string> {
   const target = `${UPLOAD}/files${fileId ? `/${fileId}` : ""}`;
   const method = fileId ? "PATCH" : "POST";
   if (blob.size < 4 * 1024 * 1024) {
-    const boundary = `lakymaps${crypto.randomUUID()}`;
+    const boundary = `geopicx${crypto.randomUUID()}`;
     const body = new Blob([
       `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`,
       blob,
@@ -154,7 +170,8 @@ async function send(blob: Blob, mime: string, metadata: Record<string, unknown>,
 
 let indexId: string | null = null;
 async function findIndex(): Promise<DriveFile | null> {
-  const file = await find(`name=${quote(INDEX_NAME)} and ${quote(await rootFolder())} in parents`);
+  const parent = `${quote(await rootFolder())} in parents`;
+  const file = (await find(`name=${quote(INDEX_NAME)} and ${parent}`)) ?? (await find(`name=${quote(OLD_INDEX_NAME)} and ${parent}`));
   indexId = file?.id ?? null;
   return file;
 }
@@ -225,14 +242,14 @@ export const googleDrive: CloudProvider = {
     const current = await findIndex();
     if ((current?.headRevisionId ?? null) !== version) throw new ConflictError();
     const blob = new Blob([text], { type: "application/json" });
-    const metadata = indexId ? {} : { name: INDEX_NAME, parents: [await rootFolder()] };
+    const metadata = indexId ? { name: INDEX_NAME } : { name: INDEX_NAME, parents: [await rootFolder()] };
     indexId = await send(blob, "application/json", metadata, indexId);
   },
 
   ensureFolder,
 
   async renameFolder(folder, name) {
-    await call(`${API}/files/${folder}?fields=id`, jsonBody("PATCH", { name }));
+    await setName(folder, name);
     folders.clear();
     return folder;
   },

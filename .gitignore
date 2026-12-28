@@ -9,7 +9,7 @@ storage/
 *.db
 *.db-journal
 
-# sauvegardes LakyMaps
+# sauvegardes GeoPicx
 *.zip
 
 # secrets

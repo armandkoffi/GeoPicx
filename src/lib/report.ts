@@ -38,7 +38,7 @@ export async function buildReport(
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(project.name);
-  pdf.setCreator("LakyMaps");
+  pdf.setCreator("GeoPicx");
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   type Page = ReturnType<typeof pdf.addPage>;

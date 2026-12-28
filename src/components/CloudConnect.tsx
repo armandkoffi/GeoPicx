@@ -62,7 +62,7 @@ function SetupDialog({ cloud, onClose, onReady }: { cloud: CloudId; onClose: () 
       {isGoogle ? (
         <ol className="list-decimal space-y-3 pl-5 text-[15px] marker:font-bold marker:text-ink">
           <li>
-            Ouvrez <Out href="https://console.cloud.google.com/projectcreate">Google Cloud</Out> et créez un projet nommé LakyMaps.
+            Ouvrez <Out href="https://console.cloud.google.com/projectcreate">Google Cloud</Out> et créez un projet nommé GeoPicx.
           </li>
           <li>
             Activez l'<Out href="https://console.cloud.google.com/apis/library/drive.googleapis.com">API Google Drive</Out>.

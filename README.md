@@ -1,10 +1,10 @@
-# LakyMaps
+# GeoPicx
 
 Photos et vidéos de visite de site, géolocalisées. Chaque photo porte un bandeau avec le nom du projet, l'adresse, la date, la position GPS et la direction de prise de vue, puis se place sur la carte.
 
-**Application en ligne : https://armandkoffi.github.io/LakyMaps/**
+**Application en ligne : https://armandkoffi.github.io/GeoPicx/**
 
-LakyMaps fonctionne entièrement dans le navigateur. Il n'y a ni serveur, ni base de données, ni abonnement :
+GeoPicx fonctionne entièrement dans le navigateur. Il n'y a ni serveur, ni base de données, ni abonnement :
 
 - le code est hébergé gratuitement par GitHub Pages ;
 - les photos restent sur l'appareil, et sont copiées dans **votre** Google Drive ou **votre** Dropbox si vous en connectez un ;
@@ -29,7 +29,7 @@ Cette étape se fait une seule fois. Google et Dropbox demandent que l'applicati
 |---|---|---|
 | Espace gratuit | 15 Go, partagés avec Gmail | 2 Go |
 | Connexion | à confirmer d'un appui environ toutes les heures | permanente |
-| Accès de LakyMaps | seulement les fichiers qu'il a créés | seulement son dossier d'application |
+| Accès de GeoPicx | seulement les fichiers qu'il a créés | seulement son dossier d'application |
 
 **Google Drive**
 
@@ -42,8 +42,8 @@ Cette étape se fait une seule fois. Google et Dropbox demandent que l'applicati
 
 1. Dans la [console Dropbox](https://www.dropbox.com/developers/apps/create), créez une application « Scoped access », « App folder ».
 2. Onglet Permissions : cochez `account_info.read`, `files.content.read` et `files.content.write`, puis « Submit ».
-3. Onglet Settings : ajoutez la « Redirect URI » `https://armandkoffi.github.io/LakyMaps/`.
-4. Copiez l'« App key ». Ne publiez jamais l'« App secret », LakyMaps n'en a pas besoin.
+3. Onglet Settings : ajoutez la « Redirect URI » `https://armandkoffi.github.io/GeoPicx/`.
+4. Copiez l'« App key ». Ne publiez jamais l'« App secret », GeoPicx n'en a pas besoin.
 
 Saisissez l'identifiant dans l'application, ou inscrivez-le dans [`config.json`](config.json) pour qu'il soit actif sur tous les appareils :
 
@@ -57,15 +57,15 @@ Saisissez l'identifiant dans l'application, ou inscrivez-le dans [`config.json`]
 ### Rangement dans le cloud
 
 ```
-LakyMaps/
+GeoPicx/
 ├── Lac nord/
 │   ├── 2026-08-14_15h20_a1b2c3.jpg    photo avec bandeau
 │   ├── Originaux/                     fichiers sans bandeau
 │   └── Vignettes/
-└── lakymaps-index.json                positions, adresses, commentaires
+└── geopicx-index.json                positions, adresses, commentaires
 ```
 
-Ne modifiez pas `lakymaps-index.json` à la main : il relie les photos à leurs informations.
+Ne modifiez pas `geopicx-index.json` à la main : il relie les photos à leurs informations.
 
 ## Reprendre les données de l'ancienne version
 

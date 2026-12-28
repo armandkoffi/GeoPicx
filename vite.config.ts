@@ -35,7 +35,7 @@ const CSP = [
 
 function cspPlugin(): Plugin {
   return {
-    name: "lakymaps-csp",
+    name: "geopicx-csp",
     apply: "build",
     transformIndexHtml: () => [
       { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: CSP }, injectTo: "head-prepend" },
@@ -55,7 +55,7 @@ const tileCache = (name: string, pattern: RegExp) => ({
 
 export default defineConfig({
   // Chemins relatifs : le site fonctionne sous n'importe quelle adresse
-  // (https://compte.github.io/LakyMaps/, domaine personnel, localhost...).
+  // (https://compte.github.io/GeoPicx/, domaine personnel, localhost...).
   base: "./",
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [
@@ -66,8 +66,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icons/*.png", "favicon.svg"],
       manifest: {
-        name: "LakyMaps",
-        short_name: "LakyMaps",
+        name: "GeoPicx",
+        short_name: "GeoPicx",
         description: "Photos géolocalisées pour visites de site",
         lang: "fr",
         start_url: "./",

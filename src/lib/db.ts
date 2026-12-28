@@ -5,7 +5,9 @@ type MetaEntry = { key: string; value: unknown };
 
 /** Base locale du navigateur (IndexedDB) : source de vérité de l'application.
  * Tout y est enregistré immédiatement, avec ou sans réseau ; le cloud n'est
- * qu'une copie synchronisée. */
+ * qu'une copie synchronisée.
+ * « lakymaps » est l'ancien nom de l'application : le changer, ici ou dans les
+ * clés de localStorage, ferait disparaître les données déjà enregistrées. */
 export const db = new Dexie("lakymaps") as Dexie & {
   projects: EntityTable<Project, "id">;
   media: EntityTable<Media, "id">;

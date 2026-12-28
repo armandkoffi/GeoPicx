@@ -14,7 +14,7 @@ export function WelcomePage() {
       <section className="flex flex-col justify-between gap-10 bg-brand-800 px-6 py-8 text-white sm:px-12 lg:py-12">
         <p className="flex items-center gap-2 font-heading text-xl font-extrabold">
           <img src="./favicon.svg" alt="" className="size-9" />
-          LakyMaps
+          GeoPicx
         </p>
         <div className="max-w-lg">
           <h1 className="text-3xl leading-tight text-white sm:text-5xl">Chaque photo de chantier, au bon endroit sur la carte.</h1>
@@ -29,7 +29,7 @@ export function WelcomePage() {
         <div className="w-full max-w-lg">
           <h2 className="text-2xl">Où ranger vos photos ?</h2>
           <p className="mb-6 mt-2 text-muted">
-            Elles restent chez vous : LakyMaps n'a pas de serveur et ne reçoit aucune de vos données.
+            Elles restent chez vous : GeoPicx n'a pas de serveur et ne reçoit aucune de vos données.
           </p>
           <CloudConnect onConnected={start} />
           <div className="my-6 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">

@@ -146,8 +146,8 @@ export function useBlobUrl(owner: Owner | null | undefined, kind: BlobKind): Blo
   useEffect(() => {
     if (!state.error) return;
     const retry = () => setAttempt((n) => n + 1);
-    window.addEventListener("lakymaps:cloud-pret", retry);
-    return () => window.removeEventListener("lakymaps:cloud-pret", retry);
+    window.addEventListener("geopicx:cloud-pret", retry);
+    return () => window.removeEventListener("geopicx:cloud-pret", retry);
   }, [state.error]);
 
   // Garde l'image précédente pendant le chargement de la nouvelle version.

@@ -1,5 +1,5 @@
 // Convertit les données de l'ancienne version (serveur Next.js + SQLite) en
-// une sauvegarde ZIP à restaurer dans LakyMaps (Réglages > Sauvegarde).
+// une sauvegarde ZIP à restaurer dans GeoPicx (Réglages > Sauvegarde).
 //
 //   node scripts/convertir-ancienne-version.mjs --base prisma/dev.db --photos storage
 //   node scripts/convertir-ancienne-version.mjs --base ... --photos ... --email moi@exemple.com
@@ -16,7 +16,7 @@ const { values: args } = parseArgs({
     base: { type: "string", default: "prisma/dev.db" },
     photos: { type: "string", default: "storage" },
     email: { type: "string" },
-    sortie: { type: "string", default: "LakyMaps ancienne version.zip" },
+    sortie: { type: "string", default: "GeoPicx ancienne version.zip" },
   },
 });
 
@@ -91,8 +91,8 @@ for (const m of db.prepare('SELECT m.* FROM "Photo" m JOIN "Project" p ON p.id =
   });
 }
 
-const index = { app: "lakymaps", version: 1, projects, media };
+const index = { app: "geopicx", version: 1, projects, media };
 // L'index doit être le premier fichier de l'archive.
-writeFileSync(args.sortie, zipSync({ "lakymaps-index.json": strToU8(JSON.stringify(index)), ...files }));
+writeFileSync(args.sortie, zipSync({ "geopicx-index.json": strToU8(JSON.stringify(index)), ...files }));
 console.log(`${projects.length} projet(s) et ${media.length} média(s) convertis dans « ${args.sortie} ».`);
 if (missing > 0) console.log(`${missing} fichier(s) absent(s) du dossier des photos ont été ignorés.`);

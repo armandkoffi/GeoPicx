@@ -12,7 +12,7 @@ function Logo() {
   return (
     <Link to="/projets" className="flex items-center gap-2 font-heading text-lg font-extrabold text-ink">
       <img src="./favicon.svg" alt="" className="size-8" />
-      LakyMaps
+      GeoPicx
     </Link>
   );
 }
