@@ -1,116 +1,68 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
+import { normalizeDegrees } from "@/lib/geo";
 
 export type CompassState = {
-  // 0-360, 0 = Nord, sens horaire (cap boussole). Null tant qu'aucune lecture
-  // n'a ete recue.
+  /** 0-360, 0 = Nord, sens horaire. null tant qu'aucune lecture n'est arrivée. */
   heading: number | null;
-  // true si la lecture est reellement referencee au nord magnetique/vrai
-  // (iOS webkitCompassHeading, ou Android "deviceorientationabsolute").
-  // false = lecture relative seulement (peut deriver), l'UI doit l'indiquer
-  // plutot que de laisser croire a une precision qu'on n'a pas.
+  /** true si la lecture est réellement référencée au nord ; sinon elle peut dériver. */
   absolute: boolean;
-  // null = verification en cours, true = capteur actif, false = aucune
-  // donnee recue apres le delai d'attente (capteur absent/navigateur non
-  // supporte/permission refusee).
-  supported: boolean | null;
 };
 
-// Lissage par moyenne circulaire (vecteur unitaire) : evite le bruit du
-// magnetometre ET le saut 359deg -> 0deg qu'une moyenne lineaire naive
-// produirait au passage du Nord.
-const SMOOTHING = 0.15;
-const SUPPORT_TIMEOUT_MS = 3000;
+type OrientationEventClass = { requestPermission?: () => Promise<"granted" | "denied"> };
+type CompassEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
 
-type IOSDeviceOrientationEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
+// Moyenne circulaire : lisse le bruit du magnétomètre sans saut de 359° à 0°.
+const SMOOTHING = 0.15;
+
+const orientationClass = () => window.DeviceOrientationEvent as unknown as OrientationEventClass | undefined;
 
 export function useCompassHeading() {
-  const [state, setState] = useState<CompassState>({ heading: null, absolute: false, supported: null });
-  const smoothedVector = useRef<{ x: number; y: number } | null>(null);
-  const rafPending = useRef(false);
-  const latestSample = useRef<{ heading: number; absolute: boolean } | null>(null);
-
-  const applySample = useCallback((rawHeading: number, absolute: boolean) => {
-    const screenAngle =
-      typeof screen !== "undefined" && screen.orientation && typeof screen.orientation.angle === "number"
-        ? screen.orientation.angle
-        : 0;
-    const corrected = ((rawHeading + screenAngle) % 360 + 360) % 360;
-
-    const rad = (corrected * Math.PI) / 180;
-    const sample = { x: Math.sin(rad), y: Math.cos(rad) };
-    const prev = smoothedVector.current;
-    const next = prev
-      ? { x: prev.x + (sample.x - prev.x) * SMOOTHING, y: prev.y + (sample.y - prev.y) * SMOOTHING }
-      : sample;
-    smoothedVector.current = next;
-    const smoothedDeg = ((Math.atan2(next.x, next.y) * 180) / Math.PI + 360) % 360;
-
-    latestSample.current = { heading: smoothedDeg, absolute };
-    if (!rafPending.current) {
-      rafPending.current = true;
-      requestAnimationFrame(() => {
-        rafPending.current = false;
-        if (latestSample.current) {
-          setState({ heading: latestSample.current.heading, absolute: latestSample.current.absolute, supported: true });
-        }
-      });
-    }
-  }, []);
+  const [state, setState] = useState<CompassState>({ heading: null, absolute: false });
+  const [needsPermission, setNeedsPermission] = useState(() => typeof orientationClass()?.requestPermission === "function");
+  const vector = useRef<{ x: number; y: number } | null>(null);
+  const frame = useRef<number | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) {
-      setState((s) => ({ ...s, supported: false }));
-      return;
+    if (!("DeviceOrientationEvent" in window)) return;
+
+    function apply(raw: number, absolute: boolean) {
+      const rad = ((raw + (screen.orientation?.angle ?? 0)) * Math.PI) / 180;
+      const sample = { x: Math.sin(rad), y: Math.cos(rad) };
+      const prev = vector.current ?? sample;
+      const next = { x: prev.x + (sample.x - prev.x) * SMOOTHING, y: prev.y + (sample.y - prev.y) * SMOOTHING };
+      vector.current = next;
+      frame.current ??= requestAnimationFrame(() => {
+        frame.current = null;
+        const v = vector.current;
+        if (v) setState({ heading: normalizeDegrees((Math.atan2(v.x, v.y) * 180) / Math.PI), absolute });
+      });
     }
 
-    function handleOrientation(event: Event) {
-      const iosEvent = event as IOSDeviceOrientationEvent;
-      if (typeof iosEvent.webkitCompassHeading === "number") {
-        applySample(iosEvent.webkitCompassHeading, true);
-        return;
-      }
-      const orientationEvent = event as DeviceOrientationEvent;
-      if (orientationEvent.alpha === null) return;
-      const absolute = "absolute" in event ? Boolean((event as { absolute?: boolean }).absolute) : false;
-      applySample((360 - orientationEvent.alpha) % 360, absolute);
+    function onOrientation(e: Event) {
+      const event = e as CompassEvent;
+      if (typeof event.webkitCompassHeading === "number") apply(event.webkitCompassHeading, true);
+      else if (event.alpha !== null) apply(360 - event.alpha, event.absolute);
     }
 
-    // Un seul canal a la fois : Android expose "deviceorientationabsolute"
-    // (reference vraie), iOS ne l'expose jamais (webkitCompassHeading passe
-    // par l'evenement standard). Ecouter les deux ferait doublon.
-    const hasAbsolute = "ondeviceorientationabsolute" in window;
-    const eventName = hasAbsolute ? "deviceorientationabsolute" : "deviceorientation";
-    window.addEventListener(eventName, handleOrientation);
-
-    const timeout = setTimeout(() => {
-      setState((s) => (s.heading === null ? { ...s, supported: false } : s));
-    }, SUPPORT_TIMEOUT_MS);
-
+    // Un seul canal : Android fournit l'événement « absolute », iOS non.
+    const name = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    window.addEventListener(name, onOrientation);
     return () => {
-      window.removeEventListener(eventName, handleOrientation);
-      clearTimeout(timeout);
+      window.removeEventListener(name, onOrientation);
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
     };
-  }, [applySample]);
-
-  // Sur iOS 13+, l'acces aux capteurs d'orientation exige un accord explicite
-  // demande depuis un geste utilisateur (bouton). Sur les autres plateformes,
-  // il n'existe pas d'API de permission dediee : l'ecoute demarre directement.
-  const requestPermission = useCallback(async (): Promise<boolean> => {
-    const DOE = (typeof window !== "undefined" ? window.DeviceOrientationEvent : undefined) as
-      | (typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> })
-      | undefined;
-    if (typeof DOE?.requestPermission === "function") {
-      try {
-        const result = await DOE.requestPermission();
-        return result === "granted";
-      } catch {
-        return false;
-      }
-    }
-    return true;
   }, []);
 
-  return { ...state, requestPermission };
+  // iOS exige un accord explicite, demandé depuis un appui.
+  const requestPermission = useCallback(async () => {
+    try {
+      await orientationClass()?.requestPermission?.();
+    } catch {
+      // refusé : la photo reste utilisable sans cap
+    }
+    setNeedsPermission(false);
+  }, []);
+
+  return { ...state, needsPermission: needsPermission && state.heading === null, requestPermission };
 }

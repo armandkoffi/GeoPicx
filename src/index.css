@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@import "@fontsource-variable/mulish";
+@import "@fontsource-variable/raleway";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Mulish Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Raleway Variable", "Mulish Variable", ui-sans-serif, sans-serif;
+
+  /* Palette de l'identité Laketricity : bleu lac + orange. */
+  --color-brand-50: #eaf6fa;
+  --color-brand-100: #cfeaf3;
+  --color-brand-200: #a3d6e8;
+  --color-brand-300: #6cbdda;
+  --color-brand-400: #3aa1c7;
+  --color-brand-500: #1687b0;
+  --color-brand-600: #006f9c;
+  --color-brand-700: #005a80;
+  --color-brand-800: #004763;
+  --color-brand-900: #00344a;
+  --color-accent-300: #ffb84e;
+  --color-accent-400: #fca527;
+  --color-accent-500: #f39815;
+  --color-accent-600: #d97f0a;
+  --color-accent-700: #a85a05;
+
+  /* Couleurs de rôle : changent avec le thème clair/sombre. */
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-link: var(--link);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+
+  --animate-pop: pop 0.18s ease-out;
+  --animate-rise: rise 0.22s ease-out;
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.96); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px); }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --page: #f3f7f9;
+  --card: #ffffff;
+  --soft: #e9f1f5;
+  --line: #d5e1e8;
+  --ink: #06283a;
+  --body: #2c4a5a;
+  --muted: #587282;
+  --link: #006f9c;
+  --danger: #b42318;
+  --ok: #18794e;
+}
+
+.dark {
+  color-scheme: dark;
+  --page: #0b1a22;
+  --card: #12262f;
+  --soft: #1a323e;
+  --line: #28434f;
+  --ink: #eef6fa;
+  --body: #c6d7e0;
+  --muted: #92aab6;
+  --link: #6cbdda;
+  --danger: #ff9d92;
+  --ok: #6fd3a0;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--page);
+    color: var(--body);
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 750;
+    color: var(--ink);
+    font-variant-numeric: lining-nums;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"],
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-500);
+    outline-offset: 2px;
+  }
+  /* 16 px minimum : évite le zoom automatique d'iOS dans les champs. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-[15px] font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 dark:text-[#04151d];
+  }
+  .btn-accent {
+    @apply bg-accent-500 text-[#2b1700] shadow-sm hover:bg-accent-400;
+  }
+  .btn-ghost {
+    @apply border border-line bg-card text-ink hover:bg-soft;
+  }
+  .btn-danger {
+    @apply border border-danger/40 bg-card text-danger hover:bg-danger/10;
+  }
+  .btn-sm {
+    @apply min-h-9 rounded-lg px-3 py-1.5 text-sm;
+  }
+  .icon-btn {
+    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full transition disabled:pointer-events-none disabled:opacity-40;
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-ink placeholder:text-muted/80 focus:border-brand-500 focus:outline-2 focus:outline-offset-0 focus:outline-brand-500/30;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-card;
+  }
+}
+
+/* Carte Leaflet : commandes assorties à l'interface, et sous les fenêtres. */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--soft);
+  isolation: isolate;
+}
+/* Les crédits de la carte restent lisibles sous le bouton photo du mobile. */
+@media (max-width: 767px) {
+  .leaflet-container.map-full .leaflet-bottom {
+    margin-bottom: 1.25rem;
+  }
+}
+.leaflet-container .leaflet-control-layers,
+.leaflet-container .leaflet-bar {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+}
+.leaflet-container .leaflet-control-layers,
+.leaflet-container .leaflet-bar a {
+  background-color: var(--card);
+  color: var(--ink);
+}
+.leaflet-container .leaflet-control-layers-toggle {
+  filter: none;
+}
+.dark .leaflet-control-layers-toggle {
+  filter: invert(1);
+}
+.leaflet-container .leaflet-control-layers-expanded {
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.9;
+}
+.leaflet-control-layers-selector {
+  accent-color: var(--color-brand-600);
+}
+
+.pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+@keyframes pulse-ring {
+  from { transform: scale(0.6); opacity: 0.8; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .pulse-ring { animation: none; opacity: 0.5; }
+}

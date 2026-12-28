@@ -1,27 +1,22 @@
-# dependencies
+# dépendances et construction
 node_modules/
+dist/
+*.tsbuildinfo
 
-# next.js
-.next/
-out/
-build/
-
-# storage (uploaded photos, generated stamps)
+# données de l'ancienne version (base et photos), jamais publiées
+prisma/
 storage/
-
-# database
-prisma/dev.db
-prisma/dev.db-journal
 *.db
+*.db-journal
 
-# env
+# sauvegardes LakyMaps
+*.zip
+
+# secrets
 .env
-.env*.local
-
-# misc
-.DS_Store
+.env.*
 *.pem
-npm-debug.log*
-.vercel
-tsconfig.tsbuildinfo
-next-env.d.ts
+
+# divers
+.DS_Store
+*.log
